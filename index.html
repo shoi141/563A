@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>563A 買い時判定</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --bg2: #161920;
+    --bg3: #1e2230;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8eaf0;
+    --text2: #7a8099;
+    --text3: #4a5068;
+    --green: #1fff9e;
+    --green-bg: rgba(31,255,158,0.08);
+    --green-border: rgba(31,255,158,0.35);
+    --yellow: #ffd84d;
+    --yellow-bg: rgba(255,216,77,0.08);
+    --yellow-border: rgba(255,216,77,0.35);
+    --red: #ff6b6b;
+    --red-bg: rgba(255,107,107,0.08);
+    --red-border: rgba(255,107,107,0.35);
+    --accent: #6b9fff;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Noto Sans JP', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    min-height: 100vh;
+    padding: 0 0 40px;
+  }
+
+  header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 20px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  header .ticker {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    margin-bottom: 3px;
+  }
+  header h1 {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .container { padding: 16px 16px 0; }
+
+  .section { margin-bottom: 12px; }
+
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+  }
+
+  .field-label {
+    font-size: 11px;
+    color: var(--text2);
+    letter-spacing: 0.04em;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .field-label .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: inline-block;
+  }
+
+  input[type="number"] {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 500;
+    padding: 14px 16px;
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+  input[type="number"]:focus { border-color: var(--accent); }
+  input[type="number"]::placeholder { color: var(--text3); }
+  input::-webkit-outer-spin-button,
+  input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .convert-note {
+    font-size: 11px;
+    color: var(--accent);
+    margin-top: 8px;
+    padding: 6px 10px;
+    background: rgba(79,124,255,0.08);
+    border-radius: 6px;
+    font-family: var(--mono);
+    display: none;
+  }
+
+  .links {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .link-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 10px;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    color: var(--text2);
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 500;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .link-btn:active { background: var(--bg); }
+  .link-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; }
+
+  .targets-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    display: none;
+  }
+  .target-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .target-card.ideal {
+    border-color: var(--green-border);
+    background: var(--green-bg);
+  }
+  .target-card .tc-label {
+    font-size: 11px;
+    color: var(--text2);
+    margin-bottom: 5px;
+  }
+  .target-card.ideal .tc-label { color: var(--green); }
+  .target-card .tc-val {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .target-card.ideal .tc-val { color: var(--green); }
+  .target-card .tc-sub {
+    font-size: 10px;
+    color: var(--text2);
+    margin-top: 3px;
+  }
+
+  .verdict-card {
+    border-radius: 14px;
+    padding: 16px;
+    display: none;
+    border: 1px solid;
+  }
+  .verdict-card .v-icon { font-family: var(--mono); font-size: 22px; margin-bottom: 4px; }
+  .verdict-card .v-label { font-size: 18px; font-weight: 700; margin-bottom: 2px; }
+  .verdict-card .v-sub { font-size: 12px; opacity: 0.8; }
+
+  .gauge-wrap { margin: 12px 0 4px; }
+  .gauge-track {
+    height: 4px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .gauge-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1), background 0.3s;
+  }
+  .gauge-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--text3);
+    margin-top: 4px;
+  }
+
+  .scale-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .scale-table tr {
+    border-bottom: 1px solid var(--border);
+  }
+  .scale-table tr:last-child { border-bottom: none; }
+  .scale-table td {
+    padding: 12px 0;
+    vertical-align: middle;
+  }
+  .scale-table td:first-child {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text2);
+    width: 85px;
+  }
+  .scale-table td:last-child { text-align: right; }
+  .scale-table .judge {
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .scale-table .price-range {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    margin-top: 3px;
+  }
+
+  .second-input { margin-top: 12px; }
+  .second-input .field-label .dot { background: var(--text3); }
+
+  footer {
+    text-align: center;
+    font-size: 10px;
+    color: var(--text3);
+    padding: 24px 20px 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="ticker">563A · グローバルX NASDAQ100 カバードコール</div>
+  <h1>買い時判定ツール</h1>
+</header>
+
+<div class="container">
+
+  <div class="section">
+    <div class="card">
+      <div class="field-label"><span class="dot"></span>NAV・基準価額（円）</div>
+      <input type="number" id="nv" inputmode="decimal" placeholder="1072 または 107257" oninput="onNavInput()">
+      <div id="convert-note" class="convert-note"></div>
+      <div class="links">
+        <a class="link-btn" href="https://minkabu.jp/stock/563A" target="_blank">
+          みんかぶ
+          <svg viewBox="0 0 24 24" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </a>
+        <a class="link-btn" href="https://globalxetfs.co.jp/funds/563A/index.html" target="_blank">
+          GlobalX公式
+          <svg viewBox="0 0 24 24" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div id="targets-grid" class="targets-grid section">
+    <div class="target-card ideal">
+      <div class="tc-label">理想の買い価格</div>
+      <div class="tc-val" id="t-ideal">—</div>
+      <div class="tc-sub">乖離0%以下</div>
+    </div>
+    <div class="target-card">
+      <div class="tc-label">許容上限価格</div>
+      <div class="tc-val" id="t-ok">—</div>
+      <div class="tc-sub">乖離1.0%以内</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="card">
+      <div class="field-label second-input"><span class="dot"></span>現在の市場価格（任意）</div>
+      <input type="number" id="mp" inputmode="decimal" placeholder="iSpeedで確認した価格" oninput="judge()">
+    </div>
+  </div>
+
+  <div id="verdict" class="verdict-card section"></div>
+
+  <div class="section">
+    <div class="card">
+      <table class="scale-table">
+        <tr>
+          <td>0%以下</td>
+          <td>
+            <div class="judge" style="color:var(--green);">迷わず買い</div>
+            <div class="price-range" id="sp0">NAVを入力すると表示</div>
+          </td>
+        </tr>
+        <tr>
+          <td>0〜0.5%</td>
+          <td>
+            <div class="judge" style="color:var(--green);">買いOK</div>
+            <div class="price-range" id="sp1">—</div>
+          </td>
+        </tr>
+        <tr>
+          <td>0.5〜1.0%</td>
+          <td>
+            <div class="judge" style="color:var(--yellow);">許容範囲</div>
+            <div class="price-range" id="sp2">—</div>
+          </td>
+        </tr>
+        <tr>
+          <td>1.0〜2.0%</td>
+          <td>
+            <div class="judge" style="color:var(--yellow);">様子見</div>
+            <div class="price-range" id="sp3">—</div>
+          </td>
+        </tr>
+        <tr>
+          <td>2.0%超</td>
+          <td>
+            <div class="judge" style="color:var(--red);">割高・待つ</div>
+            <div class="price-range" id="sp4">—</div>
+          </td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<footer>投資判断はご自身の責任で行ってください</footer>
+
+<script>
+let currentNAV = null;
+
+function fmt(v) { return Math.round(v).toLocaleString() + '円'; }
+
+function saveInputs() {
+  try {
+    const nv = document.getElementById('nv').value;
+    const mp = document.getElementById('mp').value;
+    if (nv) localStorage.setItem('563a_nv', nv);
+    else localStorage.removeItem('563a_nv');
+    if (mp) localStorage.setItem('563a_mp', mp);
+    else localStorage.removeItem('563a_mp');
+  } catch(e) {}
+}
+
+function loadInputs() {
+  try {
+    const nv = localStorage.getItem('563a_nv');
+    const mp = localStorage.getItem('563a_mp');
+    if (nv) { document.getElementById('nv').value = nv; onNavInput(); }
+    if (mp) { document.getElementById('mp').value = mp; judge(); }
+  } catch(e) {}
+}
+
+window.addEventListener('load', loadInputs);
+
+function updateScale(n) {
+  document.getElementById('sp0').textContent = fmt(n) + '以下';
+  document.getElementById('sp1').textContent = fmt(n) + ' 〜 ' + fmt(n * 1.005);
+  document.getElementById('sp2').textContent = fmt(n * 1.005) + ' 〜 ' + fmt(n * 1.01);
+  document.getElementById('sp3').textContent = fmt(n * 1.01) + ' 〜 ' + fmt(n * 1.02);
+  document.getElementById('sp4').textContent = fmt(n * 1.02) + ' 超';
+}
+
+function onNavInput() {
+  let raw = parseFloat(document.getElementById('nv').value);
+  const note = document.getElementById('convert-note');
+  const grid = document.getElementById('targets-grid');
+
+  if (!raw) {
+    currentNAV = null;
+    grid.style.display = 'none';
+    note.style.display = 'none';
+    document.getElementById('verdict').style.display = 'none';
+    ['sp0','sp1','sp2','sp3','sp4'].forEach((id, i) => {
+      document.getElementById(id).textContent = i === 0 ? 'NAVを入力すると表示' : '—';
+    });
+    return;
+  }
+
+  let n = raw;
+  if (raw >= 90000) {
+    n = raw / 100;
+    note.style.display = 'block';
+    note.textContent = raw.toLocaleString() + ' ÷ 100 = ' + n.toFixed(2) + '円';
+  } else {
+    note.style.display = 'none';
+  }
+
+  currentNAV = n;
+  document.getElementById('t-ideal').textContent = fmt(n) + '以下';
+  document.getElementById('t-ok').textContent = fmt(n * 1.01) + '以下';
+  grid.style.display = 'grid';
+  updateScale(n);
+  saveInputs();
+  judge();
+}
+
+function judge() {
+  const p = parseFloat(document.getElementById('mp').value);
+  const v = document.getElementById('verdict');
+  saveInputs();
+  if (!currentNAV || !p) { v.style.display = 'none'; return; }
+
+  const diff = (p - currentNAV) / currentNAV * 100;
+  const pct = Math.min(Math.max((diff + 1) / 4 * 100, 0), 100).toFixed(1);
+
+  let icon, label, sub, bg, border, color, gaugeColor;
+
+  if (diff <= 0) {
+    icon = '◎'; label = '割安 — 迷わず買い';
+    sub = 'NAVより ' + Math.abs(diff).toFixed(2) + '% 安い';
+    bg = 'var(--green-bg)'; border = 'var(--green-border)'; color = 'var(--green)'; gaugeColor = '#1fff9e';
+  } else if (diff <= 0.5) {
+    icon = '○'; label = '乖離 +' + diff.toFixed(2) + '% — 買いOK';
+    sub = 'ほぼ適正水準です';
+    bg = 'var(--green-bg)'; border = 'var(--green-border)'; color = 'var(--green)'; gaugeColor = '#1fff9e';
+  } else if (diff <= 1.0) {
+    icon = '△'; label = '乖離 +' + diff.toFixed(2) + '% — 許容範囲';
+    sub = '許容範囲内ですが少し割高';
+    bg = 'var(--yellow-bg)'; border = 'var(--yellow-border)'; color = 'var(--yellow)'; gaugeColor = '#ffd84d';
+  } else if (diff <= 2.0) {
+    icon = '▲'; label = '乖離 +' + diff.toFixed(2) + '% — 様子見';
+    sub = 'もう少し下がるのを待って';
+    bg = 'var(--yellow-bg)'; border = 'var(--yellow-border)'; color = 'var(--yellow)'; gaugeColor = '#ffd84d';
+  } else {
+    icon = '✕'; label = '乖離 +' + diff.toFixed(2) + '% — 割高';
+    sub = '乖離が縮まるまで待つ';
+    bg = 'var(--red-bg)'; border = 'var(--red-border)'; color = 'var(--red)'; gaugeColor = '#ff6b6b';
+  }
+
+  v.style.display = 'block';
+  v.style.background = bg;
+  v.style.borderColor = border;
+  v.innerHTML = `
+    <div class="v-icon" style="color:${color}">${icon}</div>
+    <div class="v-label" style="color:${color}">${label}</div>
+    <div class="v-sub">${sub}</div>
+    <div class="gauge-wrap">
+      <div class="gauge-track"><div class="gauge-fill" style="width:${pct}%; background:${gaugeColor}"></div></div>
+      <div class="gauge-labels"><span>割安</span><span>適正</span><span>割高</span></div>
+    </div>`;
+}
+</script>
+</body>
+</html>
